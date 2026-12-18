@@ -1,17 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { 
-  Cpu, 
-  GitBranch, 
-  Workflow, 
-  Network, 
-  Sliders, 
-  Boxes,
-  Code2,
-  Terminal,
-  ArrowRight
-} from "lucide-react";
+import { Terminal } from "lucide-react";
 
 interface TechPillar {
   id: string;

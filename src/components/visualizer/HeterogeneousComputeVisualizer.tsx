@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import { Play, Pause, RefreshCw, Cpu, Layers, Activity, Network, ShieldCheck, X } from "lucide-react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Play, Pause, RefreshCw, X } from "lucide-react";
 
 export type VisualizerMode = "DISCOVERY" | "ORCHESTRATION" | "EXECUTION";
 
@@ -34,259 +34,277 @@ interface DataPacket {
   type: "GRADIENT" | "TELEMETRY" | "SHARD";
 }
 
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(onChange: () => void) {
+  const media = window.matchMedia(motionQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function createNodes(width: number, height: number) {
+  const cx = width / 2;
+  const cy = height / 2;
+  const minDim = Math.min(width, height);
+  const orbit1 = minDim * 0.28;
+  const orbit2 = minDim * 0.42;
+
+  const initialNodes: ComputeNode[] = [
+    {
+      id: "NODE-01-GPU",
+      name: "Discrete Matrix Accelerator",
+      type: "GPU",
+      x: cx + Math.cos(0.2) * orbit1,
+      y: cy + Math.sin(0.2) * orbit1,
+      targetX: cx + Math.cos(0.2) * orbit1,
+      targetY: cy + Math.sin(0.2) * orbit1,
+      angle: 0.2,
+      radius: orbit1,
+      speed: 0.0008,
+      status: "EXECUTING",
+      specs: {
+        arch: "Tensor Cluster (8-SM Equivalent)",
+        cores: "4096 Tensor Cores",
+        memory: "16 GB VRAM Pool",
+        bandwidth: "768 GB/s Bus",
+        utilization: 87,
+      },
+    },
+    {
+      id: "NODE-02-CPU",
+      name: "Heterogeneous Host Processor",
+      type: "CPU",
+      x: cx + Math.cos(1.8) * orbit1,
+      y: cy + Math.sin(1.8) * orbit1,
+      targetX: cx + Math.cos(1.8) * orbit1,
+      targetY: cy + Math.sin(1.8) * orbit1,
+      angle: 1.8,
+      radius: orbit1,
+      speed: -0.0006,
+      status: "SYNCHRONIZED",
+      specs: {
+        arch: "16-Core Low-Latency Scalar",
+        cores: "32 Threads AVX-512",
+        memory: "64 GB Unified DDR5",
+        bandwidth: "112 GB/s Bandwidth",
+        utilization: 42,
+      },
+    },
+    {
+      id: "NODE-03-NPU",
+      name: "Edge Quantized Neural Engine",
+      type: "NPU",
+      x: cx + Math.cos(3.4) * orbit1,
+      y: cy + Math.sin(3.4) * orbit1,
+      targetX: cx + Math.cos(3.4) * orbit1,
+      targetY: cy + Math.sin(3.4) * orbit1,
+      angle: 3.4,
+      radius: orbit1,
+      speed: 0.0007,
+      status: "EXECUTING",
+      specs: {
+        arch: "Systolic Vector Array (INT8/FP16)",
+        cores: "64 TOPS Quantized",
+        memory: "8 GB Shared LPDDR5X",
+        bandwidth: "85 GB/s Direct Bus",
+        utilization: 64,
+      },
+    },
+    {
+      id: "NODE-04-MEM",
+      name: "Interleaved Virtual Memory Shard",
+      type: "MEM",
+      x: cx + Math.cos(4.9) * orbit1,
+      y: cy + Math.sin(4.9) * orbit1,
+      targetX: cx + Math.cos(4.9) * orbit1,
+      targetY: cy + Math.sin(4.9) * orbit1,
+      angle: 4.9,
+      radius: orbit1,
+      speed: -0.0005,
+      status: "SYNCHRONIZED",
+      specs: {
+        arch: "Distributed Paged Buffer",
+        cores: "Zero-Copy RDMA Pipeline",
+        memory: "32 GB Virtualized",
+        bandwidth: "Local Mesh Low-Latency",
+        utilization: 58,
+      },
+    },
+    {
+      id: "NODE-05-GPU",
+      name: "Secondary Matrix Sub-Cluster",
+      type: "GPU",
+      x: cx + Math.cos(0.9) * orbit2,
+      y: cy + Math.sin(0.9) * orbit2,
+      targetX: cx + Math.cos(0.9) * orbit2,
+      targetY: cy + Math.sin(0.9) * orbit2,
+      angle: 0.9,
+      radius: orbit2,
+      speed: -0.0004,
+      status: "SYNCHRONIZED",
+      specs: {
+        arch: "Workstation Consumer GPU",
+        cores: "2048 FP32/FP16 Cores",
+        memory: "12 GB GDDR6",
+        bandwidth: "360 GB/s Interconnect",
+        utilization: 79,
+      },
+    },
+    {
+      id: "NODE-06-CPU",
+      name: "Distributed Worker Node",
+      type: "CPU",
+      x: cx + Math.cos(2.6) * orbit2,
+      y: cy + Math.sin(2.6) * orbit2,
+      targetX: cx + Math.cos(2.6) * orbit2,
+      targetY: cy + Math.sin(2.6) * orbit2,
+      angle: 2.6,
+      radius: orbit2,
+      speed: 0.0005,
+      status: "PROFILING",
+      specs: {
+        arch: "Local Network Peer Node",
+        cores: "8-Core ARM64 / x86",
+        memory: "16 GB RAM",
+        bandwidth: "Wi-Fi 6 Mesh Sync (1.8 Gbps)",
+        utilization: 31,
+      },
+    },
+    {
+      id: "NODE-07-NPU",
+      name: "Auxiliary Inference Slice",
+      type: "NPU",
+      x: cx + Math.cos(4.1) * orbit2,
+      y: cy + Math.sin(4.1) * orbit2,
+      targetX: cx + Math.cos(4.1) * orbit2,
+      targetY: cy + Math.sin(4.1) * orbit2,
+      angle: 4.1,
+      radius: orbit2,
+      speed: -0.0003,
+      status: "EXECUTING",
+      specs: {
+        arch: "Embedded Neuromorphic Unit",
+        cores: "32 Matrix Units",
+        memory: "4 GB Dedicated Cache",
+        bandwidth: "High-Speed Serial Bus",
+        utilization: 49,
+      },
+    },
+  ];
+  return initialNodes;
+}
+
+// The panel reads immutable profiles. The renderer owns its mutable positions.
+const profiles = createNodes(0, 0);
+
 export function HeterogeneousComputeVisualizer() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  
+  const resetRef = useRef<(() => void) | null>(null);
   const [mode, setMode] = useState<VisualizerMode>("ORCHESTRATION");
-  const [isRunning, setIsRunning] = useState(true);
-  const [activeNode, setActiveNode] = useState<ComputeNode | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [fps, setFps] = useState(60);
+  const [selection, setSelection] = useState(profiles[0].id);
+  const activeNode = profiles.find((node) => node.id === selection);
+  const reducedMotion = useSyncExternalStore(
+    subscribeToMotion,
+    () => window.matchMedia(motionQuery).matches,
+    () => true,
+  );
+  const [playback, setPlayback] = useState<{ reduced: boolean; running: boolean }>();
+  const isRunning = playback?.reduced === reducedMotion ? playback.running : !reducedMotion;
+  const [fps, setFps] = useState(0);
 
-  // Use refs to store mutable simulation data to prevent React re-renders during 60/120fps canvas loop
-  const simRef = useRef<{
-    nodes: ComputeNode[];
-    packets: DataPacket[];
-    centerRotation: number;
-    mouse: { x: number; y: number; active: boolean; hoveredNode: ComputeNode | null };
-    lastTime: number;
-    frameCount: number;
-    fpsTimer: number;
-  }>({
-    nodes: [],
-    packets: [],
+  const simRef = useRef({
+    nodes: [] as ComputeNode[],
+    packets: [] as DataPacket[],
     centerRotation: 0,
-    mouse: { x: -1000, y: -1000, active: false, hoveredNode: null },
-    lastTime: performance.now(),
-    frameCount: 0,
-    fpsTimer: performance.now(),
+    mouse: { x: -1000, y: -1000, hoveredNode: null as ComputeNode | null },
+    width: 0,
+    height: 0,
   });
 
-  // Initialize node topology
-  const initializeTopology = useCallback((width: number, height: number) => {
-    const cx = width / 2;
-    const cy = height / 2;
-    const minDim = Math.min(width, height);
-    const orbit1 = minDim * 0.28;
-    const orbit2 = minDim * 0.42;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const area = canvas?.parentElement;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !area || !ctx) return;
 
-    const initialNodes: ComputeNode[] = [
-      {
-        id: "NODE-01-GPU",
-        name: "Discrete Matrix Accelerator",
-        type: "GPU",
-        x: cx + Math.cos(0.2) * orbit1,
-        y: cy + Math.sin(0.2) * orbit1,
-        targetX: cx + Math.cos(0.2) * orbit1,
-        targetY: cy + Math.sin(0.2) * orbit1,
-        angle: 0.2,
-        radius: orbit1,
-        speed: 0.0008,
-        status: "EXECUTING",
-        specs: {
-          arch: "Tensor Cluster (8-SM Equivalent)",
-          cores: "4096 Tensor Cores",
-          memory: "16 GB VRAM Pool",
-          bandwidth: "768 GB/s Bus",
-          utilization: 87,
-        },
-      },
-      {
-        id: "NODE-02-CPU",
-        name: "Heterogeneous Host Processor",
-        type: "CPU",
-        x: cx + Math.cos(1.8) * orbit1,
-        y: cy + Math.sin(1.8) * orbit1,
-        targetX: cx + Math.cos(1.8) * orbit1,
-        targetY: cy + Math.sin(1.8) * orbit1,
-        angle: 1.8,
-        radius: orbit1,
-        speed: -0.0006,
-        status: "SYNCHRONIZED",
-        specs: {
-          arch: "16-Core Low-Latency Scalar",
-          cores: "32 Threads AVX-512",
-          memory: "64 GB Unified DDR5",
-          bandwidth: "112 GB/s Bandwidth",
-          utilization: 42,
-        },
-      },
-      {
-        id: "NODE-03-NPU",
-        name: "Edge Quantized Neural Engine",
-        type: "NPU",
-        x: cx + Math.cos(3.4) * orbit1,
-        y: cy + Math.sin(3.4) * orbit1,
-        targetX: cx + Math.cos(3.4) * orbit1,
-        targetY: cy + Math.sin(3.4) * orbit1,
-        angle: 3.4,
-        radius: orbit1,
-        speed: 0.0007,
-        status: "EXECUTING",
-        specs: {
-          arch: "Systolic Vector Array (INT8/FP16)",
-          cores: "64 TOPS Quantized",
-          memory: "8 GB Shared LPDDR5X",
-          bandwidth: "85 GB/s Direct Bus",
-          utilization: 64,
-        },
-      },
-      {
-        id: "NODE-04-MEM",
-        name: "Interleaved Virtual Memory Shard",
-        type: "MEM",
-        x: cx + Math.cos(4.9) * orbit1,
-        y: cy + Math.sin(4.9) * orbit1,
-        targetX: cx + Math.cos(4.9) * orbit1,
-        targetY: cy + Math.sin(4.9) * orbit1,
-        angle: 4.9,
-        radius: orbit1,
-        speed: -0.0005,
-        status: "SYNCHRONIZED",
-        specs: {
-          arch: "Distributed Paged Buffer",
-          cores: "Zero-Copy RDMA Pipeline",
-          memory: "32 GB Virtualized",
-          bandwidth: "Local Mesh Low-Latency",
-          utilization: 58,
-        },
-      },
-      {
-        id: "NODE-05-GPU",
-        name: "Secondary Matrix Sub-Cluster",
-        type: "GPU",
-        x: cx + Math.cos(0.9) * orbit2,
-        y: cy + Math.sin(0.9) * orbit2,
-        targetX: cx + Math.cos(0.9) * orbit2,
-        targetY: cy + Math.sin(0.9) * orbit2,
-        angle: 0.9,
-        radius: orbit2,
-        speed: -0.0004,
-        status: "SYNCHRONIZED",
-        specs: {
-          arch: "Workstation Consumer GPU",
-          cores: "2048 FP32/FP16 Cores",
-          memory: "12 GB GDDR6",
-          bandwidth: "360 GB/s Interconnect",
-          utilization: 79,
-        },
-      },
-      {
-        id: "NODE-06-CPU",
-        name: "Distributed Worker Node",
-        type: "CPU",
-        x: cx + Math.cos(2.6) * orbit2,
-        y: cy + Math.sin(2.6) * orbit2,
-        targetX: cx + Math.cos(2.6) * orbit2,
-        targetY: cy + Math.sin(2.6) * orbit2,
-        angle: 2.6,
-        radius: orbit2,
-        speed: 0.0005,
-        status: "PROFILING",
-        specs: {
-          arch: "Local Network Peer Node",
-          cores: "8-Core ARM64 / x86",
-          memory: "16 GB RAM",
-          bandwidth: "Wi-Fi 6 Mesh Sync (1.8 Gbps)",
-          utilization: 31,
-        },
-      },
-      {
-        id: "NODE-07-NPU",
-        name: "Auxiliary Inference Slice",
-        type: "NPU",
-        x: cx + Math.cos(4.1) * orbit2,
-        y: cy + Math.sin(4.1) * orbit2,
-        targetX: cx + Math.cos(4.1) * orbit2,
-        targetY: cy + Math.sin(4.1) * orbit2,
-        angle: 4.1,
-        radius: orbit2,
-        speed: -0.0003,
-        status: "EXECUTING",
-        specs: {
-          arch: "Embedded Neuromorphic Unit",
-          cores: "32 Matrix Units",
-          memory: "4 GB Dedicated Cache",
-          bandwidth: "High-Speed Serial Bus",
-          utilization: 49,
-        },
-      },
-    ];
+    const sim = simRef.current;
+    let frame: number | undefined;
+    let inView = false;
+    let lastTime = 0;
+    let fpsTimer = 0;
+    let frameCount = 0;
 
-    simRef.current.nodes = initialNodes;
-    if (!activeNode) {
-      setActiveNode(initialNodes[0]);
+    function repaint() {
+      if (frame === undefined && inView && !document.hidden && sim.width && sim.height) {
+        frame = requestAnimationFrame(render);
+      }
     }
 
-    // Initialize packets
-    const packets: DataPacket[] = [];
-    for (let i = 0; i < 16; i++) {
-      packets.push({
+    const stop = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = undefined;
+      lastTime = fpsTimer = frameCount = 0;
+    };
+
+    const reset = () => {
+      sim.nodes = createNodes(sim.width, sim.height);
+      sim.centerRotation = 0;
+      sim.packets = Array.from({ length: 16 }, (_, i) => ({
         sourceIndex: -1,
-        targetIndex: i % initialNodes.length,
+        targetIndex: i % sim.nodes.length,
         progress: Math.random(),
         speed: 0.004 + Math.random() * 0.006,
         type: i % 3 === 0 ? "GRADIENT" : i % 3 === 1 ? "TELEMETRY" : "SHARD",
-      });
-    }
-    simRef.current.packets = packets;
-  }, [activeNode]);
+      }));
+      repaint();
+    };
+    resetRef.current = reset;
 
-  // Check prefers-reduced-motion
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  // Main Canvas Rendering Loop
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
-
-    let animId: number;
-
-    const handleResize = () => {
-      if (!canvas || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
+    const resize = () => {
+      const { clientWidth: width, clientHeight: height } = area;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      
-      canvas.width = Math.floor(rect.width * dpr);
-      canvas.height = Math.floor(rect.height * dpr);
-      canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `${rect.height}px`;
+      const pixelsX = Math.round(width * dpr);
+      const pixelsY = Math.round(height * dpr);
+      if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+        canvas.width = pixelsX;
+        canvas.height = pixelsY;
+      }
+      if (width && height) ctx.setTransform(pixelsX / width, 0, 0, pixelsY / height, 0, 0);
 
-      initializeTopology(canvas.width, canvas.height);
+      if (sim.width !== width || sim.height !== height) {
+        sim.width = width;
+        sim.height = height;
+        if (!sim.nodes.length) {
+          reset();
+        } else {
+          const layout = createNodes(width, height);
+          sim.nodes.forEach((node, i) => {
+            node.radius = layout[i].radius;
+            node.targetX = node.x = width / 2 + Math.cos(node.angle) * node.radius;
+            node.targetY = node.y = height / 2 + Math.sin(node.angle) * node.radius;
+          });
+        }
+      }
+      repaint();
     };
 
-    handleResize();
-    window.addEventListener("resize", handleResize);
-
     const render = (time: number) => {
-      if (!isRunning) {
-        animId = requestAnimationFrame(render);
-        return;
+      frame = undefined;
+      if (!sim.width || !sim.height || document.hidden || !inView) return;
+      // Speeds are expressed per 60 Hz frame, independent of screen refresh rate.
+      const ticks = isRunning && lastTime ? Math.min(time - lastTime, 100) * 0.06 : 0;
+      lastTime = time;
+      if (isRunning) {
+        if (!fpsTimer) fpsTimer = time;
+        else frameCount++;
+        if (time - fpsTimer >= 1000) {
+          setFps(Math.round((frameCount * 1000) / (time - fpsTimer)));
+          frameCount = 0;
+          fpsTimer = time;
+        }
       }
-
-      const sim = simRef.current;
-      const dt = Math.min((time - sim.lastTime) / 1000, 0.1);
-      sim.lastTime = time;
-
-      // FPS Calculation
-      sim.frameCount++;
-      if (time - sim.fpsTimer >= 1000) {
-        setFps(Math.round((sim.frameCount * 1000) / (time - sim.fpsTimer)));
-        sim.frameCount = 0;
-        sim.fpsTimer = time;
-      }
-
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = sim.width;
+      const h = sim.height;
       const cx = w / 2;
       const cy = h / 2;
 
@@ -322,9 +340,7 @@ export function HeterogeneousComputeVisualizer() {
       });
 
       // 3. Update & Draw Central Orchestration Kernel
-      if (!reducedMotion) {
-        sim.centerRotation += 0.005;
-      }
+      sim.centerRotation += 0.005 * ticks;
       const rot = sim.centerRotation;
 
       // Outer Ticked Reticle
@@ -362,7 +378,7 @@ export function HeterogeneousComputeVisualizer() {
       ctx.stroke();
 
       // Central Pulse Dot
-      const pulseSize = 4 + Math.sin(time * 0.004) * 1.5;
+      const pulseSize = 4 + Math.sin(sim.centerRotation * (40 / 3)) * 1.5;
       ctx.fillStyle = "#B8FF2E";
       ctx.beginPath();
       ctx.arc(0, 0, pulseSize, 0, Math.PI * 2);
@@ -382,26 +398,26 @@ export function HeterogeneousComputeVisualizer() {
       const nodes = sim.nodes;
       let hovered: ComputeNode | null = null;
 
-      nodes.forEach((node) => {
+      nodes.forEach((node, index) => {
         // Orbital drift
-        if (!reducedMotion) {
-          node.angle += node.speed * (mode === "EXECUTION" ? 1.6 : mode === "DISCOVERY" ? 0.7 : 1);
+        if (ticks) {
+          node.angle += ticks * node.speed * (mode === "EXECUTION" ? 1.6 : mode === "DISCOVERY" ? 0.7 : 1);
           node.targetX = cx + Math.cos(node.angle) * node.radius;
           node.targetY = cy + Math.sin(node.angle) * node.radius;
         }
 
-        // Mouse proximity repulsion scaled with DPR
+        // Hover changes position only while the simulation is running.
         const dx = sim.mouse.x - node.x;
         const dy = sim.mouse.y - node.y;
         const distToMouse = Math.sqrt(dx * dx + dy * dy);
-        const hoverThreshold = 55 * Math.min(window.devicePixelRatio || 1, 2);
+        const hoverThreshold = 40;
         if (distToMouse < hoverThreshold) {
           hovered = node;
-          node.x += (node.targetX - dx * 0.3 - node.x) * 0.1;
-          node.y += (node.targetY - dy * 0.3 - node.y) * 0.1;
+          node.x += (node.targetX - dx * 0.3 - node.x) * (1 - 0.9 ** ticks);
+          node.y += (node.targetY - dy * 0.3 - node.y) * (1 - 0.9 ** ticks);
         } else {
-          node.x += (node.targetX - node.x) * 0.08;
-          node.y += (node.targetY - node.y) * 0.08;
+          node.x += (node.targetX - node.x) * (1 - 0.92 ** ticks);
+          node.y += (node.targetY - node.y) * (1 - 0.92 ** ticks);
         }
 
         // Draw Interconnect Vector to Center Orchestrator
@@ -430,7 +446,7 @@ export function HeterogeneousComputeVisualizer() {
         ctx.stroke();
 
         // Mesh interconnect between adjacent nodes
-        const nextNode = nodes[(nodes.indexOf(node) + 1) % nodes.length];
+        const nextNode = nodes[(index + 1) % nodes.length];
         ctx.beginPath();
         ctx.setLineDash([2, 6]);
         ctx.moveTo(node.x, node.y);
@@ -445,10 +461,10 @@ export function HeterogeneousComputeVisualizer() {
 
       // 5. Draw Dynamic Data Packets Flowing Along Interconnects
       sim.packets.forEach((p) => {
-        if (!reducedMotion) {
-          p.progress += p.speed * (mode === "EXECUTION" ? 1.8 : 1);
+        if (ticks) {
+          p.progress += ticks * p.speed * (mode === "EXECUTION" ? 1.8 : 1);
           if (p.progress >= 1) {
-            p.progress = 0;
+            p.progress -= 1;
             p.targetIndex = Math.floor(Math.random() * nodes.length);
           }
         }
@@ -593,74 +609,63 @@ export function HeterogeneousComputeVisualizer() {
         ctx.restore();
       });
 
-      animId = requestAnimationFrame(render);
+      if (isRunning) repaint();
     };
 
-    animId = requestAnimationFrame(render);
-
+    const visibility = () => {
+      if (document.hidden || !inView) stop();
+      else repaint();
+    };
+    const intersection = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      visibility();
+    });
+    const observer = new ResizeObserver(resize);
+    observer.observe(area);
+    intersection.observe(canvas);
+    resize();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener("resize", handleResize);
+      stop();
+      resetRef.current = null;
+      observer.disconnect();
+      intersection.disconnect();
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", visibility);
     };
-  }, [isRunning, mode, activeNode, reducedMotion, initializeTopology]);
+  }, [isRunning, mode, activeNode]);
 
-  // Handle Mouse Click on Nodes
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const clickX = (e.clientX - rect.left) * dpr;
-    const clickY = (e.clientY - rect.top) * dpr;
-
-    for (const node of simRef.current.nodes) {
-      const dx = clickX - node.x;
-      const dy = clickY - node.y;
-      if (Math.sqrt(dx * dx + dy * dy) < 30 * dpr) {
-        setActiveNode(node);
-        break;
-      }
-    }
+  const position = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * simRef.current.width / rect.width,
+      y: (e.clientY - rect.top) * simRef.current.height / rect.height,
+    };
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas || !e.changedTouches[0]) return;
-    const touch = e.changedTouches[0];
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const clickX = (touch.clientX - rect.left) * dpr;
-    const clickY = (touch.clientY - rect.top) * dpr;
-
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const { x, y } = position(e);
+    let closest = 30;
     for (const node of simRef.current.nodes) {
-      const dx = clickX - node.x;
-      const dy = clickY - node.y;
-      if (Math.sqrt(dx * dx + dy * dy) < 35 * dpr) {
-        setActiveNode(node);
-        break;
+      const distance = Math.hypot(x - node.x, y - node.y);
+      if (distance < closest) {
+        closest = distance;
+        setSelection(node.id);
       }
     }
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    simRef.current.mouse.x = (e.clientX - rect.left) * dpr;
-    simRef.current.mouse.y = (e.clientY - rect.top) * dpr;
-    simRef.current.mouse.active = true;
+    Object.assign(simRef.current.mouse, position(e));
   };
 
   const handleMouseLeave = () => {
-    simRef.current.mouse.active = false;
-    simRef.current.mouse.x = -1000;
-    simRef.current.mouse.y = -1000;
+    Object.assign(simRef.current.mouse, { x: -1000, y: -1000 });
   };
 
   return (
     <div
-      ref={containerRef}
       className="relative w-full h-[520px] md:h-[620px] bg-[#0A0C0E] border border-white/10 rounded-sm overflow-hidden flex flex-col justify-between"
       aria-label="Interactive Heterogeneous Compute Topology Visualizer"
     >
@@ -668,10 +673,10 @@ export function HeterogeneousComputeVisualizer() {
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#08090B]/90 backdrop-blur-md border-b border-white/10 font-mono-tech text-xs">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5 text-[#B8FF2E] font-semibold">
-            <span className="w-2 h-2 rounded-full bg-[#B8FF2E] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#B8FF2E]" />
             TOPOLOGY.VIRTUAL_MESH
           </span>
-          <span className="hidden sm:inline text-white/40">//</span>
+          <span className="hidden sm:inline text-white/40">{"//"}</span>
           <span className="hidden sm:inline text-white/60">LOCAL WI-FI PROTOTYPE CLUSTER</span>
         </div>
 
@@ -680,6 +685,7 @@ export function HeterogeneousComputeVisualizer() {
           {(["DISCOVERY", "ORCHESTRATION", "EXECUTION"] as VisualizerMode[]).map((m) => (
             <button
               key={m}
+              aria-pressed={mode === m}
               onClick={() => setMode(m)}
               className={`px-2.5 py-1 text-[10px] tracking-wider transition-colors uppercase ${
                 mode === m
@@ -695,10 +701,10 @@ export function HeterogeneousComputeVisualizer() {
         {/* Performance & Playback controls */}
         <div className="flex items-center gap-3 text-white/50">
           <span className="hidden md:inline text-[11px] font-mono">
-            REFRESH: <span className="text-[#B8FF2E]">{fps} FPS</span>
+            REFRESH: <span className="text-[#B8FF2E]">{isRunning ? (fps ? fps + " FPS" : "—") : "PAUSED"}</span>
           </span>
           <button
-            onClick={() => setIsRunning(!isRunning)}
+            onClick={() => setPlayback({ reduced: reducedMotion, running: !isRunning })}
             className="p-1 hover:text-[#B8FF2E] transition-colors"
             title={isRunning ? "Pause Simulation" : "Resume Simulation"}
             aria-label={isRunning ? "Pause Simulation" : "Resume Simulation"}
@@ -706,11 +712,7 @@ export function HeterogeneousComputeVisualizer() {
             {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           </button>
           <button
-            onClick={() => {
-              if (canvasRef.current) {
-                initializeTopology(canvasRef.current.width, canvasRef.current.height);
-              }
-            }}
+            onClick={() => resetRef.current?.()}
             className="p-1 hover:text-[#B8FF2E] transition-colors"
             title="Reset Topology Vectors"
             aria-label="Reset Topology Vectors"
@@ -720,15 +722,15 @@ export function HeterogeneousComputeVisualizer() {
         </div>
       </div>
 
-      {/* Main Canvas Canvas Element */}
-      <div className="relative flex-1 w-full h-full cursor-crosshair">
+      {/* Topology canvas */}
+      <div className="relative min-h-0 flex-1 w-full cursor-crosshair">
         <canvas
           ref={canvasRef}
           onClick={handleCanvasClick}
-          onTouchStart={handleTouchStart}
+          aria-label="Simulated device network. Use Inspect device below to view node details."
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
-          className="w-full h-full block"
+          className="absolute inset-0 w-full h-full block"
         />
 
         {/* Corner Telemetry Watermark */}
@@ -739,7 +741,7 @@ export function HeterogeneousComputeVisualizer() {
 
         {/* Selected Node Telemetry HUD */}
         {activeNode && (
-          <div className="absolute top-3 right-3 left-3 sm:left-auto sm:top-4 sm:right-4 z-20 w-auto sm:w-72 max-w-sm bg-[#0E1116]/95 backdrop-blur-md border border-white/15 p-3.5 rounded-sm shadow-2xl font-mono-tech text-xs pointer-events-auto">
+          <div className="absolute top-3 right-3 left-3 max-h-[calc(100%-1.5rem)] overflow-y-auto sm:left-auto sm:top-4 sm:right-4 z-20 w-auto sm:w-72 max-w-sm bg-[#0E1116]/95 backdrop-blur-md border border-white/15 p-3.5 rounded-sm shadow-2xl font-mono-tech text-xs pointer-events-auto">
             <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
               <div className="flex items-center gap-2">
                 <span
@@ -760,7 +762,7 @@ export function HeterogeneousComputeVisualizer() {
                   {activeNode.status}
                 </span>
                 <button
-                  onClick={() => setActiveNode(null)}
+                  onClick={() => setSelection("")}
                   className="p-1 text-white/40 hover:text-white transition-colors"
                   aria-label="Dismiss Node Telemetry"
                 >
@@ -814,7 +816,7 @@ export function HeterogeneousComputeVisualizer() {
 
       {/* Bottom Technical Status Bar */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#08090B]/90 backdrop-blur-md border-t border-white/10 font-mono-tech text-[10px] text-white/50">
-        <div className="flex items-center gap-4">
+        <div className="hidden md:flex flex-wrap items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF2E]" />
             GPU ACCELERATOR (TENSOR)
@@ -825,16 +827,26 @@ export function HeterogeneousComputeVisualizer() {
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#FFB020]" />
-            QUANTIZED NPU (SYSTOLIC)
+            NPU ACCELERATOR
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-white" />
             SHARED VRAM SHARD
           </span>
         </div>
-        <div className="text-white/40">
-          INTERACTIVE PROJECTION • DRAG/HOVER TO ENGAGE NODES
-        </div>
+        <label className="flex items-center gap-2 text-white/75">
+          Inspect device
+          <select
+            value={selection}
+            onChange={(event) => setSelection(event.target.value)}
+            className="rounded-sm border border-white/20 bg-[#0E1116] p-1.5 text-white"
+          >
+            <option value="">Overview</option>
+            {profiles.map((node) => (
+              <option value={node.id} key={node.id}>{node.id}</option>
+            ))}
+          </select>
+        </label>
       </div>
     </div>
   );

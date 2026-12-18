@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Clock, Compass, Layers, Network, ArrowRight } from "lucide-react";
 
 export function DevelopmentRoadmap() {
   const roadmapStages = [
@@ -97,7 +96,7 @@ export function DevelopmentRoadmap() {
 
         {/* Roadmap Progression Bar */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {roadmapStages.map((stage, idx) => (
+          {roadmapStages.map((stage) => (
             <div
               key={stage.phase}
               className={`p-6 rounded-sm border flex flex-col justify-between transition-all duration-200 relative ${

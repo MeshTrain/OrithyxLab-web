@@ -9,8 +9,7 @@ import {
   Share2, 
   Boxes, 
   ChevronRight, 
-  CheckCircle2, 
-  Clock, 
+  CheckCircle2,
   Compass,
   ArrowDown
 } from "lucide-react";

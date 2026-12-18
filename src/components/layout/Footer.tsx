@@ -1,26 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
-import { Terminal, Shield, ArrowUp, X, Check } from "lucide-react";
+import { Shield, ArrowUp, X } from "lucide-react";
 
 export function Footer() {
-  const [currentYear, setCurrentYear] = useState(2026);
-  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   const [modalContent, setModalContent] = useState<"TERMS" | "PRIVACY" | "DISCLAIMER">("DISCLAIMER");
-
-  useEffect(() => {
-    setCurrentYear(new Date().getFullYear());
-  }, []);
 
   const openModal = (type: "TERMS" | "PRIVACY" | "DISCLAIMER") => {
     setModalContent(type);
-    setLegalModalOpen(true);
+    dialog.current?.showModal();
   };
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   };
 
   return (
@@ -115,7 +110,7 @@ export function Footer() {
           {/* Bottom Bar */}
           <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-white/40">
             <div>
-              © {currentYear} {siteConfig.name}. All rights reserved. Canonical domain: {siteConfig.canonicalUrl}.
+              © {process.env.NEXT_PUBLIC_BUILD_YEAR} {siteConfig.name}. All rights reserved. Canonical domain: {siteConfig.canonicalUrl}.
             </div>
 
             <div className="flex items-center gap-4">
@@ -145,94 +140,92 @@ export function Footer() {
       </footer>
 
       {/* Accessible Legal / Transparency Modal */}
-      {legalModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-[#0E1116] border border-white/20 max-w-lg w-full p-6 rounded-sm space-y-4 font-mono-tech text-xs">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-white font-semibold">
-                <Shield className="w-4 h-4 text-[#B8FF2E]" />
-                <span>
-                  {modalContent === "DISCLAIMER"
-                    ? "RESEARCH TRANSPARENCY DISCLAIMER"
-                    : modalContent === "PRIVACY"
-                    ? "DATA PRIVACY NOTICE"
-                    : "TERMS OF USE"}
-                </span>
-              </div>
-              <button
-                onClick={() => setLegalModalOpen(false)}
-                className="p-1 text-white/40 hover:text-white"
-                aria-label="Close dialog"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="legal-title"
+        className="m-auto w-full max-w-[34rem] bg-transparent text-white p-4 backdrop:bg-black/80 backdrop:backdrop-blur-md"
+      >
+        <div className="bg-[#0E1116] border border-white/20 max-w-lg w-full p-6 rounded-sm space-y-4 font-mono-tech text-xs">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center gap-2 text-white font-semibold">
+              <Shield className="w-4 h-4 text-[#B8FF2E]" />
+              <span id="legal-title">
+                {modalContent === "DISCLAIMER"
+                  ? "RESEARCH TRANSPARENCY DISCLAIMER"
+                  : modalContent === "PRIVACY"
+                  ? "DATA PRIVACY NOTICE"
+                  : "TERMS OF USE"}
+              </span>
             </div>
+            <button
+              onClick={() => dialog.current?.close()}
+              className="p-1 text-white/40 hover:text-white"
+              aria-label="Close dialog"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-            <div className="text-white/70 space-y-3 font-sans text-xs leading-relaxed max-h-80 overflow-y-auto pr-1">
-              {modalContent === "DISCLAIMER" && (
-                <>
-                  <p>
-                    <strong>Development Stage Statement:</strong> ORITHYX LAB is an early-stage AI
-                    infrastructure research initiative. Our current milestone is an initial prototype
-                    wherein multiple heterogeneous devices join and coordinate over a local Wi-Fi
-                    network.
-                  </p>
-                  <p>
-                    References to wide-area distributed execution, global compute networks, and
-                    autonomous scheduling represent our technical roadmap and design architecture,
-                    not validated commercial products or production-scale deployments.
-                  </p>
-                  <p>
-                    All technical descriptions are provided for scientific discussion and prospective
-                    research collaboration purposes.
-                  </p>
-                </>
-              )}
+          <div className="text-white/70 space-y-3 font-sans text-xs leading-relaxed max-h-80 overflow-y-auto pr-1">
+            {modalContent === "DISCLAIMER" && (
+              <>
+                <p>
+                  <strong>Development Stage Statement:</strong> ORITHYX LAB is an early-stage AI
+                  infrastructure research initiative. Our current milestone is an initial prototype
+                  wherein multiple heterogeneous devices join and coordinate over a local Wi-Fi
+                  network.
+                </p>
+                <p>
+                  References to wide-area distributed execution, global compute networks, and
+                  autonomous scheduling represent our technical roadmap and design architecture,
+                  not validated commercial products or production-scale deployments.
+                </p>
+                <p>
+                  All technical descriptions are provided for scientific discussion and prospective
+                  research collaboration purposes.
+                </p>
+              </>
+            )}
 
-              {modalContent === "PRIVACY" && (
-                <>
-                  <p>
-                    <strong>Privacy Commitment:</strong> ORITHYX LAB respects digital sovereignty.
-                    This website does not store third-party advertising cookies, does not collect
-                    biometric data, and does not sell visitor information.
-                  </p>
-                  <p>
-                    Direct communications initiated via {siteConfig.contactEmail} are handled with
-                    strict confidentiality for technical collaboration and inquiry resolution.
-                  </p>
-                </>
-              )}
+            {modalContent === "PRIVACY" && (
+              <>
+                <p>
+                  <strong>Privacy Commitment:</strong> ORITHYX LAB respects digital sovereignty.
+                  This website does not store third-party advertising cookies, does not collect
+                  biometric data, and does not sell visitor information.
+                </p>
+                <p>
+                  Direct communications initiated via {siteConfig.contactEmail} are handled with
+                  strict confidentiality for technical collaboration and inquiry resolution.
+                </p>
+              </>
+            )}
 
-              {modalContent === "TERMS" && (
-                <>
-                  <p>
-                    <strong>Terms of Use:</strong> All intellectual property, architectural models,
-                    visualizations, and brand assets displayed on orithyxlab.com are the property of
-                    ORITHYX LAB.
-                  </p>
-                  <p>
-                    Content may not be repurposed for commercial reproduction without written authorization
-                    from the lab.
-                  </p>
-                </>
-              )}
-            </div>
+            {modalContent === "TERMS" && (
+              <>
+                <p>
+                  <strong>Terms of Use:</strong> All intellectual property, architectural models,
+                  visualizations, and brand assets displayed on orithyxlab.com are the property of
+                  ORITHYX LAB.
+                </p>
+                <p>
+                  Content may not be repurposed for commercial reproduction without written authorization
+                  from the lab.
+                </p>
+              </>
+            )}
+          </div>
 
-            <div className="pt-3 border-t border-white/10 flex justify-end">
-              <button
-                onClick={() => setLegalModalOpen(false)}
-                className="px-4 py-2 bg-[#B8FF2E] text-black font-semibold text-xs rounded-sm hover:bg-[#cbfb4c]"
-              >
-                Acknowledge & Close
-              </button>
-            </div>
+          <div className="pt-3 border-t border-white/10 flex justify-end">
+            <button
+              onClick={() => dialog.current?.close()}
+              className="px-4 py-2 bg-[#B8FF2E] text-black font-semibold text-xs rounded-sm hover:bg-[#cbfb4c]"
+            >
+              Acknowledge & Close
+            </button>
           </div>
         </div>
-      )}
+      </dialog>
     </>
   );
 }

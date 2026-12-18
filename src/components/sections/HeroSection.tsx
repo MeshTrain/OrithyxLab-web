@@ -2,9 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { siteConfig } from "@/config/site";
 import { HeterogeneousComputeVisualizer } from "@/components/visualizer/HeterogeneousComputeVisualizer";
-import { ArrowDown, ArrowUpRight, Cpu, Network, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Network, ShieldCheck, Terminal } from "lucide-react";
 
 export function HeroSection() {
   return (

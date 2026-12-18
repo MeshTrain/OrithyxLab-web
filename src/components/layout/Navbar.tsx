@@ -1,20 +1,30 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { Menu, X, Terminal, ArrowUpRight } from "lucide-react";
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) menu.current?.close();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    const firstFrame = requestAnimationFrame(handleScroll);
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      window.removeEventListener("scroll", handleScroll);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
   }, []);
 
   return (
@@ -99,66 +109,73 @@ export function Navbar() {
 
             {/* Mobile Hamburger Toggle */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => menu.current?.showModal()}
               className="lg:hidden p-2 rounded-sm border border-white/10 text-white hover:text-[#B8FF2E] hover:border-white/30 transition-colors"
-              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-              aria-expanded={mobileMenuOpen}
+              aria-label="Open navigation menu"
+              aria-controls="mobile-menu"
+              aria-haspopup="dialog"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <Menu className="w-5 h-5" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-[#08090B]/98 backdrop-blur-xl lg:hidden flex flex-col pt-20 px-6 pb-8 border-b border-white/10 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
+      <dialog
+        id="mobile-menu"
+        ref={menu}
+        aria-label="Site navigation"
+        className="fixed inset-0 m-0 w-full max-w-none h-dvh max-h-none bg-[#08090B] text-white px-6 py-4 overflow-y-auto"
+      >
+        <button
+          onClick={() => menu.current?.close()}
+          className="ml-auto block p-2 rounded-sm border border-white/10 text-white hover:text-[#B8FF2E]"
+          aria-label="Close navigation menu"
         >
-          <div className="flex flex-col space-y-4 py-4 border-b border-white/10">
-            <div className="font-mono-tech text-xs text-[#B8FF2E] flex items-center gap-2">
-              <Terminal className="w-3.5 h-3.5" />
-              NAVIGATION DIRECTORY
+          <X className="w-5 h-5" />
+        </button>
+        <div className="flex flex-col space-y-4 py-4 border-b border-white/10">
+          <div className="font-mono-tech text-xs text-[#B8FF2E] flex items-center gap-2">
+            <Terminal className="w-3.5 h-3.5" />
+            NAVIGATION DIRECTORY
+          </div>
+          {siteConfig.navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => menu.current?.close()}
+              className="flex items-center justify-between text-lg text-white/80 hover:text-[#B8FF2E] py-2 border-b border-white/5 font-mono-tech"
+            >
+              <span>{item.label}</span>
+              <span className="text-xs text-white/40">{item.id}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-6 space-y-4">
+          <div className="p-3 bg-[#0E1116] border border-white/10 rounded-sm font-mono-tech text-xs text-white/60">
+            <div className="text-[10px] text-white/40 uppercase mb-1">CURRENT STATUS</div>
+            <div className="text-white flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#B8FF2E]" />
+              {siteConfig.status.currentMilestone}
             </div>
-            {siteConfig.navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between text-lg text-white/80 hover:text-[#B8FF2E] py-2 border-b border-white/5 font-mono-tech"
-              >
-                <span>{item.label}</span>
-                <span className="text-xs text-white/40">{item.id}</span>
-              </Link>
-            ))}
           </div>
 
-          <div className="mt-6 space-y-4">
-            <div className="p-3 bg-[#0E1116] border border-white/10 rounded-sm font-mono-tech text-xs text-white/60">
-              <div className="text-[10px] text-white/40 uppercase mb-1">CURRENT STATUS</div>
-              <div className="text-white flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#B8FF2E]" />
-                {siteConfig.status.currentMilestone}
-              </div>
-            </div>
+          <Link
+            href="#contact"
+            onClick={() => menu.current?.close()}
+            className="w-full flex items-center justify-center gap-2 py-3 bg-[#B8FF2E] text-black font-semibold text-sm rounded-sm"
+          >
+            <span>Initiate Dialogue</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
 
-            <Link
-              href="#contact"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-[#B8FF2E] text-black font-semibold text-sm rounded-sm"
-            >
-              <span>Initiate Dialogue</span>
-              <ArrowUpRight className="w-4 h-4" />
-            </Link>
-
-            <div className="text-center font-mono-tech text-xs text-white/40 pt-2">
-              ORITHYX LAB • {siteConfig.domain}
-            </div>
+          <div className="text-center font-mono-tech text-xs text-white/40 pt-2">
+            ORITHYX LAB • {siteConfig.domain}
           </div>
         </div>
-      )}
+      </dialog>
     </>
   );
 }

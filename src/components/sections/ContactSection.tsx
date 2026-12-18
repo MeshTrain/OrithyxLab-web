@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { siteConfig } from "@/config/site";
 import { 
   Mail, 
   Send, 
   Copy, 
   Check, 
-  ArrowUpRight, 
   ShieldCheck, 
   Terminal, 
   Building, 
@@ -20,7 +19,13 @@ export function ContactSection() {
   const [senderName, setSenderName] = useState("");
   const [organization, setOrganization] = useState("");
   const [message, setMessage] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+
+  useEffect(() => {
+    if (!copyStatus) return;
+    const timeout = window.setTimeout(() => setCopyStatus(""), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [copyStatus]);
 
   const contactEmail = siteConfig.contactEmail;
 
@@ -45,10 +50,13 @@ Sent via orithyxlab.com`;
 
   const mailtoUrl = `mailto:${contactEmail}?subject=${subject}&body=${encodeURIComponent(bodyText)}`;
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(contactEmail);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(contactEmail);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Select the email address above to copy it manually.");
+    }
   };
 
   return (
@@ -80,16 +88,17 @@ Sent via orithyxlab.com`;
               <div>
                 <div className="text-xs text-white/50 mb-1">Official Company Email:</div>
                 <div className="flex items-center justify-between p-3 bg-[#0E1116] border border-white/10 rounded-sm font-mono-tech text-sm text-[#B8FF2E]">
-                  <span className="select-all">{contactEmail}</span>
+                  <span className="select-all break-all">{contactEmail}</span>
                   <button
                     onClick={handleCopyEmail}
                     className="p-1.5 hover:text-white transition-colors text-white/60"
                     title="Copy Email Address"
                     aria-label="Copy Email Address"
                   >
-                    {copied ? <Check className="w-4 h-4 text-[#B8FF2E]" /> : <Copy className="w-4 h-4" />}
+                    {copyStatus === "Copied" ? <Check className="w-4 h-4 text-[#B8FF2E]" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
+                <p role="status" className="text-xs text-white/80">{copyStatus}</p>
               </div>
 
               <div className="space-y-3 pt-2 font-mono-tech text-xs text-white/70 border-t border-white/10">
@@ -166,6 +175,7 @@ Sent via orithyxlab.com`;
                       <button
                         key={t.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setTopic(t.label)}
                         className={`flex items-center gap-2.5 p-2.5 rounded-sm border font-mono-tech text-xs text-left transition-all ${
                           isSelected

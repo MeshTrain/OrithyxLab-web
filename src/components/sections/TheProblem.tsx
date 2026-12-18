@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { AlertCircle, Layers, MemoryStick, Cpu, DollarSign, Database } from "lucide-react";
 
 export function TheProblem() {
   const frictionPoints = [
@@ -65,7 +64,7 @@ export function TheProblem() {
               <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#B8FF2E] opacity-0 group-hover:opacity-100 transition-opacity" />
 
               <div className="flex items-center justify-between font-mono-tech text-xs mb-6">
-                <span className="text-[#B8FF2E]">{item.index} //</span>
+                <span className="text-[#B8FF2E]">{item.index} {"//"}</span>
                 <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/50 text-[10px]">
                   {item.tag}
                 </span>

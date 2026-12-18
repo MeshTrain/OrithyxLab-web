@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Sparkles, Terminal, Network, ShieldCheck, Compass, ArrowUpRight } from "lucide-react";
+import { Compass, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 export function VisionSection() {
