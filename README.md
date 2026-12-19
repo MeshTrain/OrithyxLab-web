@@ -1,81 +1,41 @@
-# ORITHYX LAB — Corporate Website
+# ORITHYX LAB website
 
-Official corporate website and technical infrastructure portal for **ORITHYX LAB** ([orithyxlab.com](https://orithyxlab.com)).
+This public Next.js site presents the lab's research direction, architecture and development milestones. Its interactive topology is a browser simulation. Node activity and capacity figures are illustrative. Contact actions open an email draft in the visitor's mail client.
 
-ORITHYX LAB is building the foundational software layer to coordinate distributed, heterogeneous computing resources into a unified infrastructure substrate for AI training and inference.
+## Run locally
 
----
+Use Node.js 20.9 or newer and npm. The [package manifest](package.json) pins Next.js 16.4.6 and React 19.3.0. Install the versions in [package-lock.json](package-lock.json).
 
-## Technical Stack
-
-* **Framework**: Next.js 16 (App Router)
-* **Language**: TypeScript 5
-* **Runtime**: React 19
-* **Styling**: Tailwind CSS v4 + Custom Industrial Editorial Design System
-* **Visualizations**: Procedural HTML5 Canvas Heterogeneous Topology Engine (60/120 FPS capable)
-* **Icons**: Lucide React
-* **Typography**: Geist Sans & Geist Mono (Latin subsets)
-* **Deployment Target**: Vercel Edge / Serverless
-
----
-
-## Architectural Features
-
-1. **Signature Computational Visualizer**:
-   - Abstract interactive simulation of heterogeneous nodes (GPU tensor cores, CPU host processors, NPU systolic units, interleaved virtual memory shards) synchronizing with a central coordination kernel.
-   - Interactive mode toggles: `01 Discovery`, `02 Orchestration`, `03 Execution`.
-   - Node telemetry HUD displaying simulated capacity, architecture, and bus bandwidth.
-   - Touchscreen and High-DPI (`devicePixelRatio`) support with static fallback for `prefers-reduced-motion`.
-2. **Six-Layer Architecture Stack**:
-   - Interactive stack decomposing Participating Hardware, Resource Discovery, Dynamic Scheduling, Distributed Execution, Inter-Device Sync, and AI Workloads.
-3. **Platform Technology Deep-Dive**:
-   - 5 engineering domain pillars with protocol specifications in Rust pseudocode.
-4. **Transparent Development Progression**:
-   - Clearly separates current prototype status (local Wi-Fi cluster) from active development and long-term vision.
-5. **Institutional Contact Dispatcher**:
-   - Client-side pre-filled `mailto:` generator for technical partnerships, investor dialogues, and research collaborations.
-6. **Enterprise Credibility & SEO**:
-   - Semantic HTML5, Schema.org Organization structured data, Open Graph tags, Twitter cards, `robots.txt`, and `sitemap.xml`.
-
----
-
-## Getting Started
-
-### Prerequisites
-* Node.js v20+ (tested on Node v22)
-* npm v10+
-
-### Development
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-### Production Build
-```bash
+Open [localhost:3000](http://localhost:3000). Stop the development server before checking the production build.
+
+## Verify a change
+
+```sh
+npm run lint
 npm run build
-npm run start
+npx playwright install chromium
+npm run test:browser
 ```
 
----
+The [browser suite](tests/browser.test.mjs) starts its own production server on an available loopback port. It requires a completed build. To use an existing compatible browser, set `CHROME_PATH` to its executable instead of installing Chromium. The tests cover playback, offscreen suspension, device selection, reduced motion, mobile keyboard navigation and clipboard denial. For a manual production preview, use `npm run start` after building.
 
-## Configuration
+## Where to edit
 
-Site constants, metadata, navigation, and official email addresses are centralized in:
-`src/config/site.ts`
+| Change | Files |
+| --- | --- |
+| Domain, email, navigation or milestones | [Site configuration](src/config/site.ts) and [roadmap](src/components/sections/DevelopmentRoadmap.tsx) |
+| Page composition and metadata | [Home](src/app/page.tsx), [layout](src/app/layout.tsx), [robots](src/app/robots.ts) and [sitemap](src/app/sitemap.ts) |
+| Typography, spacing or motion | [Global CSS](src/app/globals.css) and [layout components](src/components/layout) |
+| Simulation and architecture diagram | [Canvas visualizer](src/components/visualizer/HeterogeneousComputeVisualizer.tsx) and [architecture stack](src/components/architecture/ArchitectureStack.tsx) |
+| Inquiry flow | [Contact section](src/components/sections/ContactSection.tsx) |
 
-```typescript
-export const siteConfig = {
-  name: "ORITHYX LAB",
-  domain: "orithyxlab.com",
-  canonicalUrl: "https://orithyxlab.com",
-  contactEmail: "contact@orithyxlab.com",
-  // ...
-};
-```
-
----
+When changing the domain, verify the canonical URL, social metadata and sitemap together. After changing the visualizer, check keyboard and touch behavior, reduced motion and background playback. See [AGENTS.md](AGENTS.md) for the local Next.js documentation location.
 
 ## License
-Proprietary — All rights reserved by ORITHYX LAB.
+
+Proprietary. All rights reserved by ORITHYX LAB.
